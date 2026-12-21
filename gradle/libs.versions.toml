@@ -1,6 +1,6 @@
 [versions]
 kotlin = "2.5.0"
-logback = "1.6.8"
+logback = "1.6.10"
 spotless = "8.12.0"
 
 [libraries]
