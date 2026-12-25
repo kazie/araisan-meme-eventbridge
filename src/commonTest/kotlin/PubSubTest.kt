@@ -9,17 +9,12 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
-import io.ktor.server.cio.CIO
-import io.ktor.server.engine.embeddedServer
-import io.ktor.websocket.Frame
-import io.ktor.websocket.readText
 import io.ktor.websocket.send
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonPrimitive
@@ -29,45 +24,20 @@ import kotlin.test.assertNull
 import io.ktor.client.engine.cio.CIO as ClientCIO
 
 class PubSubTest {
-    /** Runs [block] against a real CIO server, since the in-memory test host lacks websockets on native. */
     private fun pubSubTest(block: suspend CoroutineScope.(TopicBroker, HttpClient) -> Unit) =
-        runBlocking {
-            val broker = TopicBroker()
-            val server =
-                embeddedServer(CIO, port = 0, host = "127.0.0.1") {
-                    configureWebsockets()
-                    configureRouting(broker)
-                }.start(wait = false)
-            val port =
-                server.engine
-                    .resolvedConnectors()
-                    .first()
-                    .port
+        serverTest({
+            configureWebsockets()
+            configureRouting(it)
+        }) { broker, port ->
             val client =
                 HttpClient(ClientCIO) {
                     install(WebSockets)
                     defaultRequest { url("http://127.0.0.1:$port") }
                 }
-            try {
-                block(broker, client)
-            } finally {
-                client.close()
-                server.stop(gracePeriodMillis = 0, timeoutMillis = 1_000)
-            }
+            client.use { block(broker, it) }
         }
 
-    private suspend fun DefaultClientWebSocketSession.receiveText(): String =
-        withTimeout(5_000) { (incoming.receive() as Frame.Text).readText() }
-
     private suspend fun DefaultClientWebSocketSession.receiveNothing() = assertNull(withTimeoutOrNull(300) { incoming.receive() })
-
-    /** Waits until the broker has registered [count] subscribers on [topic]. */
-    private suspend fun TopicBroker.awaitSubscribers(
-        topic: String,
-        count: Int,
-    ) = withTimeout(5_000) {
-        while (subscribers(topic).size < count) delay(10)
-    }
 
     @Test
     fun deliversPublishedMessagesOnlyToSubscribersOfTheTopic() =

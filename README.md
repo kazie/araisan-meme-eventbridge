@@ -64,6 +64,7 @@ The server accepts the following optional arguments:
 
 - `-port=XXXX`: Specify the port to listen on (default: 8080).
 - `-host=X.X.X.X`: Specify the host address (default: 0.0.0.0).
+- `-max-message-bytes=N`: Largest message accepted from a client, in bytes (default: 1048576, which is 1 MiB).
 
 Example:
 
@@ -113,13 +114,17 @@ Bridge → client:
   else. Send `"echo": false` to opt out.
 - **Slow clients:** each connection has its own outbox of up to 1024 messages, so a slow client never delays anyone
   else. A client whose outbox overflows is disconnected with close code 1013 (try again later).
+- **Dead clients:** the bridge pings every connection every 15 seconds and drops it if no pong arrives within
+  60 seconds. Browsers answer by themselves, but some libraries only do so while the program is reading, so keep
+  reading even if you only publish, or use `POST /publish`.
+- **Message size:** a message over `-max-message-bytes` is not published, and the bridge closes the connection.
 - Delivery is fire-and-forget; nothing is stored for subscribers that connect later.
 
 ### `POST /publish`
 
 Publishes without holding a WebSocket open. The body is the same `publish` frame used over the WebSocket.
 Responds `202 Accepted` with `{"op":"published","topic":"…","seq":42}`, or `400 Bad Request` if the body is not a
-valid publish frame or the topic is invalid.
+valid publish frame or the topic is invalid, or `413 Payload Too Large` if it is over `-max-message-bytes`.
 
 ```bash
 curl -X POST localhost:8080/publish \

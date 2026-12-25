@@ -13,6 +13,12 @@ import kotlinx.serialization.json.doubleOrNull
 
 const val MAX_TOPIC_LENGTH = 256
 
+/** Largest message accepted from a client, over the websocket or HTTP, unless configured otherwise. */
+val DEFAULT_MAX_MESSAGE_BYTES = 1.mebibytes
+
+/** This many MiB in bytes, in the style of `15.seconds`. */
+val Int.mebibytes: Long get() = this * 1024L * 1024
+
 val protocolJson =
     Json {
         classDiscriminator = "op"

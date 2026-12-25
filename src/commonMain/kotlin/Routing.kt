@@ -3,13 +3,20 @@ package se.araisan.meme
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
+import io.ktor.server.application.install
+import io.ktor.server.plugins.bodylimit.RequestBodyLimit
 import io.ktor.server.request.receiveText
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
 import io.ktor.server.websocket.webSocket
 
-fun Application.configureRouting(broker: TopicBroker) {
+fun Application.configureRouting(
+    broker: TopicBroker,
+    maxMessageBytes: Long = DEFAULT_MAX_MESSAGE_BYTES,
+) {
+    install(RequestBodyLimit) { bodyLimit { maxMessageBytes } }
+
     routing {
         webSocket("/ws", handler = handleWebSocketConnection(broker))
 

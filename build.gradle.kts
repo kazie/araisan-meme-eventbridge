@@ -50,6 +50,7 @@ kotlin {
                 implementation(ktorLibs.serialization.kotlinx.json)
                 implementation(ktorLibs.server.contentNegotiation)
                 implementation(ktorLibs.server.websockets)
+                implementation(ktorLibs.server.bodyLimit)
             }
         }
         commonTest {
@@ -59,6 +60,7 @@ kotlin {
                 implementation(ktorLibs.client.core)
                 implementation(ktorLibs.client.cio)
                 implementation(ktorLibs.client.websockets)
+                implementation(ktorLibs.network)
             }
         }
     }

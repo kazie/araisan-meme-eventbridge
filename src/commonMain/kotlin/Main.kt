@@ -7,6 +7,13 @@ import io.ktor.server.engine.embeddedServer
 fun main(args: Array<String>) {
     val port = args.find { it.startsWith("-port=") }?.substringAfter("=")?.toIntOrNull() ?: 8080
     val host = args.find { it.startsWith("-host=") }?.substringAfter("=") ?: "0.0.0.0"
+    val maxMessageBytes =
+        args
+            .find { it.startsWith("-max-message-bytes=") }
+            ?.substringAfter("=")
+            ?.toLongOrNull()
+            ?.takeIf { it > 0 }
+            ?: DEFAULT_MAX_MESSAGE_BYTES
 
     val broker = TopicBroker()
 
@@ -22,7 +29,7 @@ fun main(args: Array<String>) {
             reuseAddress = true
         },
     ) {
-        configureWebsockets()
-        configureRouting(broker)
+        configureWebsockets(maxMessageBytes)
+        configureRouting(broker, maxMessageBytes)
     }.start(wait = true)
 }
